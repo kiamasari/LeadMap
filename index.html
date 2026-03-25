@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadMap — 2GIS Trial</title>
+  <style>
+    @font-face {
+      font-family: "SF Pro";
+      src: local("SF Pro Display"), local("SF Pro Text"), local("-apple-system");
+    }
+
+    :root {
+      --bg-1: #eef4ff;
+      --bg-2: #f9f3ff;
+      --bg-3: #f8fbff;
+      --glass: rgba(255, 255, 255, 0.58);
+      --glass-strong: rgba(255, 255, 255, 0.76);
+      --border: rgba(255, 255, 255, 0.55);
+      --shadow: 0 24px 70px rgba(72, 87, 120, 0.14);
+      --text: #172033;
+      --muted: #67728a;
+      --accent: #2f6fff;
+      --accent-2: #7f56ff;
+      --success: #14b37d;
+      --warn: #ff9f0a;
+      --danger: #ff5e57;
+      --chip: rgba(255,255,255,0.68);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(47,111,255,0.16), transparent 26%),
+        radial-gradient(circle at 82% 16%, rgba(127,86,255,0.14), transparent 24%),
+        radial-gradient(circle at 72% 78%, rgba(20,179,125,0.10), transparent 24%),
+        linear-gradient(180deg, var(--bg-1), var(--bg-2) 42%, var(--bg-3));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px);
+      background-size: 30px 30px;
+      mask-image: radial-gradient(circle at center, black 54%, transparent 100%);
+      opacity: 0.35;
+    }
+
+    .container {
+      width: min(1320px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+
+    .topbar {
+      border-radius: var(--radius-xl);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 14px; }
+    .brand-dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 12px 26px rgba(47,111,255,0.24);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .sub {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip,
+    .button,
+    .seg-btn,
+    select,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .chip {
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: var(--chip);
+      border: 1px solid rgba(255,255,255,0.55);
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sidebar,
+    .content-card {
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .sidebar {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.72);
+      color: var(--text);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(47,111,255,0.32);
+      box-shadow: 0 0 0 4px rgba(47,111,255,0.10);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 88px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.48);
+      border: 1px solid rgba(255,255,255,0.5);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
+      box-shadow: none;
+    }
+
+    .button-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .button {
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+
+    .button:hover { transform: translateY(-1px); }
+    .button:active { transform: translateY(0); }
+    .button.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 14px 28px rgba(47,111,255,0.24);
+    }
+    .button.secondary {
+      color: var(--text);
+      background: rgba(255,255,255,0.75);
+      border: 1px solid rgba(255,255,255,0.65);
+    }
+    .button.ghost {
+      color: var(--muted);
+      background: rgba(255,255,255,0.38);
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,255,255,0.52);
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      margin-bottom: 6px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .content-card {
+      padding: 18px;
+      min-height: 70vh;
+      display: grid;
+      gap: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .segmented {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px;
+      background: rgba(255,255,255,0.5);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+
+    .seg-btn.active {
+      color: var(--text);
+      background: rgba(255,255,255,0.88);
+      box-shadow: 0 6px 16px rgba(72, 87, 120, 0.08);
+    }
+
+    .toolbar-right {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-mini {
+      min-width: 220px;
+    }
+
+    .leads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .lead-card {
+      border-radius: 22px;
+      padding: 16px;
+      background: var(--glass-strong);
+      border: 1px solid rgba(255,255,255,0.65);
+      box-shadow: 0 16px 34px rgba(72, 87, 120, 0.08);
+      display: grid;
+      gap: 14px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .lead-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 20px 40px rgba(72, 87, 120, 0.12);
+    }
+
+    .lead-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .lead-name {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+
+    .lead-category {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      flex-shrink: 0;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      background: rgba(255,255,255,0.8);
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+
+    .badge.no-site { background: rgba(255,94,87,0.12); color: #d94841; border-color: rgba(255,94,87,0.18); }
+    .badge.has-site { background: rgba(20,179,125,0.12); color: #10976a; border-color: rgba(20,179,125,0.18); }
+    .badge.new { background: rgba(47,111,255,0.12); color: var(--accent); border-color: rgba(47,111,255,0.18); }
+
+    .lead-meta {
+      display: grid;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .lead-meta strong { color: var(--text); font-weight: 600; }
+
+    .lead-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tiny-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(255,255,255,0.64);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.18s ease, background 0.18s ease;
+      text-decoration: none;
+    }
+
+    .tiny-btn:hover { transform: translateY(-1px); }
+
+    .crm-block {
+      display: grid;
+      gap: 10px;
+      padding-top: 2px;
+    }
+
+    .crm-row {
+      display: grid;
+      gap: 8px;
+    }
+
+    .status-select {
+      font-size: 13px;
+    }
+
+    .notes {
+      min-height: 76px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .empty {
+      min-height: 360px;
+      border-radius: 26px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 30px;
+      color: var(--muted);
+      background: rgba(255,255,255,0.45);
+      border: 1px dashed rgba(255,255,255,0.75);
+    }
+
+    .empty h3 {
+      margin: 0 0 10px;
+      color: var(--text);
+      font-size: 24px;
+      letter-spacing: -0.04em;
+    }
+
+    .hint-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .footer-line {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .small-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+
+    @media (max-width: 720px) {
+      .container { width: min(100vw - 20px, 1320px); padding-top: 12px; }
+      .topbar,
+      .sidebar,
+      .content-card { border-radius: 22px; }
+      .topbar,
+      .toolbar { align-items: stretch; }
+      .toolbar,
+      .topbar { flex-direction: column; }
+      .toolbar-right,
+      .top-actions,
+      .button-row { width: 100%; }
+      .toolbar-right > *,
+      .top-actions > *,
+      .button-row > * { flex: 1 1 auto; }
+      .search-mini { min-width: 0; }
+      .leads-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar glass">
+      <div class="brand-wrap">
+        <div class="brand-dot">L</div>
+        <div>
+          <h1>LeadMap</h1>
+          <div class="sub">MVP на базе 2GIS Trial для поиска малого бизнеса без сайта и ведения CRM внутри браузера</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="chip" id="storageInfo">CRM: localStorage</div>
+        <div class="chip" id="resultInfo">0 лидов</div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar glass">
+        <section>
+          <h2 class="section-title">Поиск лидов через 2GIS</h2>
+          <div class="field-grid">
+            <div class="field">
+              <label for="niche">Ниша</label>
+              <select id="niche">
+                <option value="">Выбрать нишу</option>
+                <option>рестораны</option>
+                <option>салоны красоты</option>
+                <option>ремонт квартир</option>
+                <option>стоматология</option>
+                <option>автосервис</option>
+                <option>фитнес-клуб</option>
+                <option>курсы английского</option>
+                <option>юрист</option>
+                <option>медицинский центр</option>
+                <option>гостиница</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="city">Город</label>
+              <input id="city" type="text" placeholder="Москва, Казань, Алматы..." />
+            </div>
+            <div class="field">
+              <label for="pages">Страниц поиска</label>
+              <select id="pages">
+                <option value="1">1 страница</option>
+                <option value="2" selected>2 страницы</option>
+                <option value="3">3 страницы</option>
+                <option value="4">4 страницы</option>
+                <option value="5">5 страниц</option>
+              </select>
+            </div>
+            <label class="checkbox-row">
+              <input id="withoutSiteOnly" type="checkbox" checked />
+              Искать только компании без сайта
+            </label>
+          </div>
+          <div class="button-row" style="margin-top: 12px;">
+            <button class="button primary" id="searchBtn">Найти лиды</button>
+            <button class="button secondary" id="mockBtn">Загрузить демо</button>
+          </div>
+          <div class="small-note">
+            Ключ 2GIS хранится на сервере. Для запуска добавь <strong>DGIS_API_KEY</strong> в переменные окружения Vercel.
+          </div>
+        </section>
+
+        <section>
+          <h2 class="section-title">Экспорт и база</h2>
+          <div class="button-row">
+            <button class="button secondary" id="exportCsvBtn">Экспорт CSV</button>
+            <button class="button secondary" id="exportExcelBtn">Экспорт Excel</button>
+            <button class="button ghost" id="backupBtn">Сохранить базу JSON</button>
+            <label class="button ghost" for="restoreInput" style="display:flex;align-items:center;justify-content:center;">Загрузить базу</label>
+            <input id="restoreInput" type="file" accept="application/json" style="display:none;" />
+          </div>
+        </section>
+
+        <section>
+          <h2 class="section-title">Обзор</h2>
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-value" id="statTotal">0</div>
+              <div class="stat-label">Всего</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="statNoSite">0</div>
+              <div class="stat-label">Без сайта</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="statNew">0</div>
+              <div class="stat-label">Новые</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="statInProgress">0</div>
+              <div class="stat-label">В работе</div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="section-title">Что важно в MVP</h2>
+          <div class="footer-line">
+            • Главный сценарий — искать компании без сайта<br>
+            • На старте не зависим от телефонов<br>
+            • Основная ценность — статусы, заметки, экспорт и локальная база<br>
+            • Если trial ключ не отдаёт контакты, продукт всё равно остаётся полезным
+          </div>
+        </section>
+      </aside>
+
+      <main class="content-card glass">
+        <div id="statusBar" class="chip" style="display:none; margin-bottom: 6px; width: fit-content;">Готово</div>
+        <div class="toolbar">
+          <div class="segmented" id="filters">
+            <button class="seg-btn active" data-filter="all">Все</button>
+            <button class="seg-btn" data-filter="no-site">Без сайта</button>
+            <button class="seg-btn" data-filter="new">Новые</button>
+          </div>
+          <div class="toolbar-right">
+            <input class="search-mini" id="searchInput" type="text" placeholder="Поиск по названию, адресу, категории..." />
+          </div>
+        </div>
+
+        <div id="leadsContainer" class="leads-grid"></div>
+        <div id="emptyState" class="empty">
+          <div>
+            <h3>Пока нет лидов</h3>
+            <div>Запусти поиск. Для теста можно загрузить демо-набор.</div>
+            <div class="hint-list">
+              <div>• Фокус на компаниях без сайта</div>
+              <div>• CRM-статусы и заметки сохраняются локально</div>
+              <div>• Экспорт доступен в CSV, Excel и JSON</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'leadmap_data_v3';
+    const CRM_KEY = 'leadmap_crm_v3';
+
+    const state = {
+      leads: [],
+      filter: 'all',
+      search: '',
+      crm: loadCRM(),
+    };
+
+    const mockLeads = [
+      {
+        id: 'demo_1',
+        name: 'Стоматология Улыбка+',
+        category: 'Стоматологии',
+        address: 'Казань, ул. Баумана, 18',
+        phone: '',
+        website: '',
+        rating: 4.7,
+        reviewCount: 132,
+        source: 'demo',
+      },
+      {
+        id: 'demo_2',
+        name: 'Bloom Studio',
+        category: 'Салоны красоты',
+        address: 'Алматы, ул. Абая, 102',
+        phone: '',
+        website: '',
+        rating: 4.9,
+        reviewCount: 87,
+        source: 'demo',
+      },
+      {
+        id: 'demo_3',
+        name: 'TurboFix Service',
+        category: 'Автосервисы',
+        address: 'Москва, Варшавское шоссе, 53',
+        phone: '',
+        website: 'https://turbofix.example',
+        rating: 4.2,
+        reviewCount: 44,
+        source: 'demo',
+      },
+      {
+        id: 'demo_4',
+        name: 'Ремонт24',
+        category: 'Ремонт квартир',
+        address: 'Санкт-Петербург, Лиговский пр., 120',
+        phone: '',
+        website: '',
+        rating: 4.3,
+        reviewCount: 21,
+        source: 'demo',
+      },
+    ];
+
+    const els = {
+      statusBar: document.getElementById('statusBar'),
+      leadsContainer: document.getElementById('leadsContainer'),
+      emptyState: document.getElementById('emptyState'),
+      niche: document.getElementById('niche'),
+      city: document.getElementById('city'),
+      pages: document.getElementById('pages'),
+      withoutSiteOnly: document.getElementById('withoutSiteOnly'),
+      searchBtn: document.getElementById('searchBtn'),
+      mockBtn: document.getElementById('mockBtn'),
+      filters: [...document.querySelectorAll('[data-filter]')],
+      searchInput: document.getElementById('searchInput'),
+      statTotal: document.getElementById('statTotal'),
+      statNoSite: document.getElementById('statNoSite'),
+      statNew: document.getElementById('statNew'),
+      statInProgress: document.getElementById('statInProgress'),
+      resultInfo: document.getElementById('resultInfo'),
+      storageInfo: document.getElementById('storageInfo'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      exportExcelBtn: document.getElementById('exportExcelBtn'),
+      backupBtn: document.getElementById('backupBtn'),
+      restoreInput: document.getElementById('restoreInput'),
+    };
+
+    function loadCRM() {
+      try {
+        return JSON.parse(localStorage.getItem(CRM_KEY)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCRM() {
+      localStorage.setItem(CRM_KEY, JSON.stringify(state.crm));
+      els.storageInfo.textContent = 'CRM: сохранено локально';
+    }
+
+    function saveLeads() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads));
+    }
+
+    function loadLeads() {
+      try {
+        state.leads = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        state.leads = [];
+      }
+    }
+
+    function normalizeLead(lead) {
+      const id = lead.id || cryptoRandomId();
+      return {
+        id,
+        name: lead.name || 'Без названия',
+        category: lead.category || 'Не указано',
+        address: lead.address || 'Адрес не найден',
+        phone: lead.phone || '',
+        website: lead.website || '',
+        rating: Number(lead.rating || 0),
+        reviewCount: Number(lead.reviewCount || 0),
+        source: lead.source || '2gis',
+      };
+    }
+
+    function cryptoRandomId() {
+      return 'lead_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function getCRM(id) {
+      if (!state.crm[id]) {
+        state.crm[id] = {
+          status: 'new',
+          notes: '',
+          createdAt: new Date().toISOString(),
+        };
+      }
+      return state.crm[id];
+    }
+
+    function mergeIncomingLeads(incoming) {
+      const existing = new Map(state.leads.map(item => [item.id, item]));
+
+      incoming.forEach(raw => {
+        const lead = normalizeLead(raw);
+        const found = state.leads.find(item => item.name === lead.name && item.address === lead.address);
+        const id = found ? found.id : lead.id;
+        existing.set(id, { ...lead, id });
+        getCRM(id);
+      });
+
+      state.leads = [...existing.values()];
+      saveLeads();
+      saveCRM();
+      render();
+    }
+
+    function filteredLeads() {
+      let items = [...state.leads];
+
+      if (state.filter === 'no-site') {
+        items = items.filter(item => !item.website);
+      }
+      if (state.filter === 'new') {
+        items = items.filter(item => getCRM(item.id).status === 'new');
+      }
+      if (state.search.trim()) {
+        const q = state.search.trim().toLowerCase();
+        items = items.filter(item => [
+          item.name,
+          item.category,
+          item.address,
+          item.phone,
+          item.website,
+        ].join(' ').toLowerCase().includes(q));
+      }
+      return items;
+    }
+
+    function renderStats() {
+      const total = state.leads.length;
+      const noSite = state.leads.filter(item => !item.website).length;
+      const newCount = state.leads.filter(item => getCRM(item.id).status === 'new').length;
+      const inProgress = state.leads.filter(item => getCRM(item.id).status === 'in-progress').length;
+
+      els.statTotal.textContent = total;
+      els.statNoSite.textContent = noSite;
+      els.statNew.textContent = newCount;
+      els.statInProgress.textContent = inProgress;
+      els.resultInfo.textContent = `${filteredLeads().length} лидов`;
+    }
+
+    function badgeMarkup(lead) {
+      if (!lead.website) return '<span class="badge no-site">Без сайта</span>';
+      return '<span class="badge has-site">Есть сайт</span>';
+    }
+
+    function crmStatusLabel(status) {
+      const map = {
+        new: 'Новый',
+        'in-progress': 'В работе',
+        contacted: 'Связались',
+        won: 'Сделка',
+        lost: 'Потерян',
+      };
+      return map[status] || 'Новый';
+    }
+
+    function renderLead(lead) {
+      const crm = getCRM(lead.id);
+      const reviewLine = lead.reviewCount ? `${lead.rating || '—'} · ${lead.reviewCount} отзывов` : (lead.rating ? `${lead.rating}` : '—');
+      const siteLabel = lead.website ? `<a class="tiny-btn" href="${escapeHtml(lead.website)}" target="_blank" rel="noopener noreferrer">Открыть сайт</a>` : '';
+
+      return `
+        <article class="lead-card" data-id="${lead.id}">
+          <div class="lead-top">
+            <div>
+              <h3 class="lead-name">${escapeHtml(lead.name)}</h3>
+              <div class="lead-category">${escapeHtml(lead.category)}</div>
+            </div>
+            <div style="display:grid; gap:8px; justify-items:end;">
+              ${badgeMarkup(lead)}
+              ${crm.status === 'new' ? '<span class="badge new">Новый</span>' : ''}
+            </div>
+          </div>
+
+          <div class="lead-meta">
+            <div><strong>Адрес:</strong> ${escapeHtml(lead.address)}</div>
+            <div><strong>Телефон:</strong> ${escapeHtml(lead.phone || 'не получен')}</div>
+            <div><strong>Сайт:</strong> ${escapeHtml(lead.website || 'отсутствует')}</div>
+            <div><strong>Рейтинг:</strong> ${escapeHtml(reviewLine)}</div>
+            <div><strong>Источник:</strong> ${escapeHtml(lead.source || '2gis')}</div>
+          </div>
+
+          <div class="lead-links">
+            ${lead.phone ? `<button class="tiny-btn" data-copy-phone="${lead.id}">Копировать телефон</button>` : ''}
+            ${siteLabel}
+          </div>
+
+          <div class="crm-block">
+            <div class="crm-row">
+              <label class="field" style="margin:0;">
+                <span style="display:block; margin-bottom:8px; font-size:12px; color:var(--muted); font-weight:600;">CRM-статус</span>
+                <select class="status-select" data-status="${lead.id}">
+                  <option value="new" ${crm.status === 'new' ? 'selected' : ''}>Новый</option>
+                  <option value="in-progress" ${crm.status === 'in-progress' ? 'selected' : ''}>В работе</option>
+                  <option value="contacted" ${crm.status === 'contacted' ? 'selected' : ''}>Связались</option>
+                  <option value="won" ${crm.status === 'won' ? 'selected' : ''}>Сделка</option>
+                  <option value="lost" ${crm.status === 'lost' ? 'selected' : ''}>Потерян</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="crm-row">
+              <label class="field" style="margin:0;">
+                <span style="display:block; margin-bottom:8px; font-size:12px; color:var(--muted); font-weight:600;">Заметки</span>
+                <textarea class="notes" data-notes="${lead.id}" placeholder="Например: бизнеса нет сайта, можно предложить лендинг">${escapeHtml(crm.notes || '')}</textarea>
+              </label>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function render() {
+      const items = filteredLeads();
+      renderStats();
+
+      if (!items.length) {
+        els.leadsContainer.innerHTML = '';
+        els.emptyState.style.display = 'grid';
+      } else {
+        els.emptyState.style.display = 'none';
+        els.leadsContainer.innerHTML = items.map(renderLead).join('');
+      }
+    }
+
+    function setStatus(message, isError = false) {
+      els.statusBar.style.display = 'inline-flex';
+      els.statusBar.textContent = message;
+      els.statusBar.style.color = isError ? '#d94841' : 'var(--muted)';
+      els.statusBar.style.background = isError ? 'rgba(255,94,87,0.12)' : 'var(--chip)';
+      els.statusBar.style.borderColor = isError ? 'rgba(255,94,87,0.18)' : 'rgba(255,255,255,0.55)';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function search2GISLeads() {
+      const niche = els.niche.value.trim();
+      const city = els.city.value.trim();
+      const pages = Math.min(5, Math.max(1, Number(els.pages.value) || 1));
+      const withoutSiteOnly = els.withoutSiteOnly.checked;
+
+      if (!niche || !city) {
+        alert('Укажи нишу и город.');
+        return;
+      }
+
+      els.searchBtn.disabled = true;
+      els.searchBtn.textContent = 'Ищем...';
+      setStatus('Ищем компании через backend...', false);
+
+      try {
+        const response = await fetch('/api/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ city, niche, pages, withoutSiteOnly }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data?.error || 'Search failed');
+        }
+
+        if (!Array.isArray(data.leads) || !data.leads.length) {
+          setStatus('Ничего не найдено. Попробуй другую нишу или сними фильтр «без сайта».', true);
+          return;
+        }
+
+        mergeIncomingLeads(data.leads);
+        setStatus(`Найдено ${data.leads.length} компаний.`, false);
+      } catch (error) {
+        console.error(error);
+        setStatus(`Ошибка поиска: ${error.message}`, true);
+      } finally {
+        els.searchBtn.disabled = false;
+        els.searchBtn.textContent = 'Найти лиды';
+      }
+    }
+
+    function exportCSV() {
+      const rows = state.leads.map(lead => {
+        const crm = getCRM(lead.id);
+        return {
+          name: lead.name,
+          category: lead.category,
+          address: lead.address,
+          phone: lead.phone,
+          website: lead.website,
+          rating: lead.rating,
+          review_count: lead.reviewCount,
+          source: lead.source,
+          crm_status: crmStatusLabel(crm.status),
+          crm_notes: crm.notes,
+        };
+      });
+      downloadCSV(rows, 'leadmap-2gis-leads.csv');
+    }
+
+    function exportExcel() {
+      const rows = state.leads.map(lead => {
+        const crm = getCRM(lead.id);
+        return {
+          Название: lead.name,
+          Категория: lead.category,
+          Адрес: lead.address,
+          Телефон: lead.phone,
+          Сайт: lead.website,
+          Рейтинг: lead.rating,
+          Отзывы: lead.reviewCount,
+          Источник: lead.source,
+          Статус: crmStatusLabel(crm.status),
+          Заметки: crm.notes,
+        };
+      });
+
+      const headers = Object.keys(rows[0] || { Название: '', Категория: '', Адрес: '', Телефон: '', Сайт: '', Рейтинг: '', Отзывы: '', Источник: '', Статус: '', Заметки: '' });
+      let table = '<table><tr>' + headers.map(h => `<th>${escapeHtml(h)}</th>`).join('') + '</tr>';
+      rows.forEach(row => {
+        table += '<tr>' + headers.map(h => `<td>${escapeHtml(row[h] ?? '')}</td>`).join('') + '</tr>';
+      });
+      table += '</table>';
+
+      const blob = new Blob(['\ufeff' + table], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'leadmap-2gis-leads.xls';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCSV(rows, filename) {
+      const headers = Object.keys(rows[0] || { name: '', category: '', address: '', phone: '', website: '', rating: '', review_count: '', source: '', crm_status: '', crm_notes: '' });
+      const csv = [
+        headers.join(','),
+        ...rows.map(row => headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',')),
+      ].join('\n');
+
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function backupJSON() {
+      const data = {
+        leads: state.leads,
+        crm: state.crm,
+        exportedAt: new Date().toISOString(),
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'leadmap-backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function restoreJSON(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state.leads = Array.isArray(parsed.leads) ? parsed.leads.map(normalizeLead) : [];
+          state.crm = parsed.crm || {};
+          saveLeads();
+          saveCRM();
+          render();
+        } catch {
+          alert('Не удалось загрузить файл базы.');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function bindEvents() {
+      els.searchBtn.addEventListener('click', search2GISLeads);
+      els.mockBtn.addEventListener('click', () => mergeIncomingLeads(mockLeads));
+      els.exportCsvBtn.addEventListener('click', exportCSV);
+      els.exportExcelBtn.addEventListener('click', exportExcel);
+      els.backupBtn.addEventListener('click', backupJSON);
+      els.restoreInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) restoreJSON(file);
+      });
+
+      els.filters.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          els.filters.forEach(item => item.classList.toggle('active', item === btn));
+          render();
+        });
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        render();
+      });
+
+      els.leadsContainer.addEventListener('change', (e) => {
+        const statusId = e.target.dataset.status;
+        if (statusId) {
+          getCRM(statusId).status = e.target.value;
+          saveCRM();
+          render();
+        }
+      });
+
+      els.leadsContainer.addEventListener('input', (e) => {
+        const noteId = e.target.dataset.notes;
+        if (noteId) {
+          getCRM(noteId).notes = e.target.value;
+          saveCRM();
+        }
+      });
+
+      els.leadsContainer.addEventListener('click', async (e) => {
+        const copyId = e.target.dataset.copyPhone;
+        if (copyId) {
+          const lead = state.leads.find(item => item.id === copyId);
+          if (!lead?.phone) return;
+          try {
+            await navigator.clipboard.writeText(lead.phone);
+            e.target.textContent = 'Скопировано';
+            setTimeout(() => {
+              e.target.textContent = 'Копировать телефон';
+            }, 1400);
+          } catch {
+            alert('Не удалось скопировать телефон.');
+          }
+        }
+      });
+    }
+
+    loadLeads();
+    bindEvents();
+    render();
+  </script>
+</body>
+</html>
